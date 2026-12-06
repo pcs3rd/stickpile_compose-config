@@ -156,7 +156,7 @@ services:
       - "traefik.http.routers.ersatztv.middlewares=middlewares-authentik@file"
 
   flaresolverr: # broken by Cloudflare's recent anti-bot changes; awaiting upstream fix
-    image: ghcr.io/flaresolverr/flaresolverr:v3.4.6
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
     env_file:
       - secrets.enc.env
     networks:
@@ -165,7 +165,7 @@ services:
 
 
   byparr:
-    image: ghcr.io/thephaseless/byparr:080b0f9141658f305967996ea38af6ddd375bd6b-amd64
+    image: ghcr.io/thephaseless/byparr:d2db622b3bed759807cc588756c6e7bad5fc5fd4-amd64
     restart: on-failure
     init: true
     environment:
@@ -186,36 +186,36 @@ services:
 
     #   - traefik.http.services.byparr.loadbalancer.server.port=8191
 
-  gonic_a:
+  # gonic_a:
 
-    image: sentriz/gonic:v0.22.0
-    restart: on-failure
-    user: "${PUID}:${PGID}"
-    environment:
-      - PUID
-      - PGID
-      - TZ
-      - GONIC_MUSIC_PATH
-      - GONIC_SCAN_AT_START_ENABLED
-      - GONIC_SCAN_WATCHER_ENABLED
-      - GONIC_SCAN_INTERVAL
-    volumes:
-      - gonic_data:/data
-      - gonic_cache:/cache
-      - gonic_playlists:/playlists
-      - media:/media:ro
-    networks:
-      - traefik_backbone
-      - mediaserver
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.gonic.rule=Host(`music.stickpile.net`)"
-      - "traefik.http.routers.gonic.entrypoints=websecure"
-      - "traefik.http.routers.gonic.tls.certresolver=httpsResolve"
-      - "traefik.http.services.gonic.loadbalancer.server.port=80"
-      #- "traefik.http.routers.gonic.middlewares="
-      # No authentik middleware — Subsonic-API mobile/desktop clients can't do
-      # the browser SSO redirect flow (same reasoning as jellyfin/jellyseerr/komga).
+  #   image: sentriz/gonic:v0.22.0
+  #   restart: on-failure
+  #   user: "${PUID}:${PGID}"
+  #   environment:
+  #     - PUID
+  #     - PGID
+  #     - TZ
+  #     - GONIC_MUSIC_PATH
+  #     - GONIC_SCAN_AT_START_ENABLED
+  #     - GONIC_SCAN_WATCHER_ENABLED
+  #     - GONIC_SCAN_INTERVAL
+  #   volumes:
+  #     - gonic_data:/data
+  #     - gonic_cache:/cache
+  #     - gonic_playlists:/playlists
+  #     - media:/media:ro
+  #   networks:
+  #     - traefik_backbone
+  #     - mediaserver
+  #   labels:
+  #     - "traefik.enable=true"
+  #     - "traefik.http.routers.gonic.rule=Host(`music.stickpile.net`)"
+  #     - "traefik.http.routers.gonic.entrypoints=websecure"
+  #     - "traefik.http.routers.gonic.tls.certresolver=httpsResolve"
+  #     - "traefik.http.services.gonic.loadbalancer.server.port=80"
+  #     #- "traefik.http.routers.gonic.middlewares="
+  #     # No authentik middleware — Subsonic-API mobile/desktop clients can't do
+  #     # the browser SSO redirect flow (same reasoning as jellyfin/jellyseerr/komga).
 
   jellyfin:
     image: lscr.io/linuxserver/jellyfin:version-12.4ubu2604
@@ -291,7 +291,7 @@ services:
       - "traefik.http.routers.komga.middlewares="
 
   lidarr:
-    image: lscr.io/linuxserver/lidarr:3.1.0
+    image: lscr.io/linuxserver/lidarr:3.1.6
     restart: on-failure
     env_file:
       - secrets.enc.env
@@ -315,29 +315,7 @@ services:
       - "traefik.http.routers.lidarr.tls.certresolver=httpsResolve"
       - "traefik.http.services.lidarr.loadbalancer.server.port=8686"
       - "traefik.http.routers.lidarr.middlewares=middlewares-authentik@file"
-
-  # metube:
-  #   image: ghcr.io/alexta69/metube:2026.03.08
-  #   restart: on-failure
-  #   env_file:
-  #     - secrets.enc.env
-  #   environment:
-  #     - PUID
-  #     - PGID
-  #     - TZ
-  #   volumes:
-  #     - metube_downloads:/downloads
-  #   networks:
-  #     - traefik_backbone
-  #     - mediaserver
-  #   labels:
-  #     - "traefik.enable=true"
-  #     - "traefik.http.routers.metube.rule=Host(`metube.stickpile.net`)"
-  #     - "traefik.http.routers.metube.entrypoints=websecure"
-  #     - "traefik.http.routers.metube.tls.certresolver=httpsResolve"
-  #     - "traefik.http.services.metube.loadbalancer.server.port=8081"
-  #     - "traefik.http.routers.metube.middlewares=middlewares-authentik@file"
-
+      
   mylar3:
     # Comic book manager (replaced Kapowarr; kept its URL).
     # Wire up in the UI: Prowlarr (Mylar is a supported Prowlarr app),
@@ -433,7 +411,7 @@ services:
   #     - "traefik.http.routers.questarr.middlewares=middlewares-authentik@file"
 
   radarr:
-    image: lscr.io/linuxserver/radarr:6.1.1
+    image: lscr.io/linuxserver/radarr:7.0.3
     restart: on-failure
     environment:
       - PUID
@@ -494,7 +472,7 @@ services:
     restart: on-failure
 
   slskd:
-    image: slskd/slskd:0.25.1
+    image: slskd/slskd:0.26.2
     restart: on-failure
     user: 911:911
     environment:
@@ -529,7 +507,7 @@ services:
       - "traefik.tcp.services.slsk-p2p.loadbalancer.server.port=50300"
 
   sonarr:
-    image: lscr.io/linuxserver/sonarr:4.0.17
+    image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls8
     restart: on-failure
     environment:
       - PUID
