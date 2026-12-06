@@ -247,7 +247,7 @@ services:
       #- "traefik.http.routers.jf.middlewares="
 
   jellyseerr:
-    image: seerr/seerr:v3.2.0
+    image: seerr/seerr:v3.5.2
     restart: on-failure
     user: "1000:1000"
     environment:
@@ -267,7 +267,7 @@ services:
       - "traefik.http.routers.js.middlewares="
 
   komga:
-    image: ghcr.io/gotson/komga:1.30.1
+    image: ghcr.io/gotson/komga:1.30.2
     restart: on-failure
     user: "911:911"
     environment:
