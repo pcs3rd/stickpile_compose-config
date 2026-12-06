@@ -266,29 +266,29 @@ services:
       - "traefik.http.services.js.loadbalancer.server.port=5055"
       - "traefik.http.routers.js.middlewares="
 
-  # komga:
-  #   image: ghcr.io/gotson/komga:1.30.2
-  #   restart: on-failure
-  #   user: "911:911"
-  #   environment:
-  #     - TZ
-  #     - KOMGA_DATABASE_FILE=/config/db/database.sqlite
-  #     - KOMGA_TASKSDB_FILE=/config/db/tasks.sqlite
-  #   volumes:
-  #     - komga_config:/config
-  #     - komga_db:/config/db   # local volume — SQLite is unreliable over NFS
-  #     - komga_data:/data
-  #     - media:/media
-  #   networks:
-  #     - traefik_backbone
-  #     - mediaserver
-  #   labels:
-  #     - "traefik.enable=true"
-  #     - "traefik.http.routers.komga.rule=Host(`komga.stickpile.net`)"
-  #     - "traefik.http.routers.komga.entrypoints=websecure"
-  #     - "traefik.http.routers.komga.tls.certresolver=httpsResolve"
-  #     - "traefik.http.services.komga.loadbalancer.server.port=25600"
-  #     - "traefik.http.routers.komga.middlewares="
+  komga:
+    image: ghcr.io/gotson/komga:1.30.2
+    restart: on-failure
+    user: "911:911"
+    environment:
+      - TZ
+      - KOMGA_DATABASE_FILE=/config/db/database.sqlite
+      - KOMGA_TASKSDB_FILE=/config/db/tasks.sqlite
+    volumes:
+      - komga_config:/config
+      - komga_db:/config/db   # local volume — SQLite is unreliable over NFS
+      - komga_data:/data
+      - media:/media
+    networks:
+      - traefik_backbone
+      - mediaserver
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.komga.rule=Host(`komga.stickpile.net`)"
+      - "traefik.http.routers.komga.entrypoints=websecure"
+      - "traefik.http.routers.komga.tls.certresolver=httpsResolve"
+      - "traefik.http.services.komga.loadbalancer.server.port=25600"
+      - "traefik.http.routers.komga.middlewares="
 
   lidarr:
     image: lscr.io/linuxserver/lidarr:3.1.6
