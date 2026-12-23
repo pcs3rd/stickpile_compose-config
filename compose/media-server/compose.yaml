@@ -186,36 +186,36 @@ services:
 
     #   - traefik.http.services.byparr.loadbalancer.server.port=8191
 
-  # gonic_a:
+  gonic_a:
 
-  #   image: sentriz/gonic:v0.22.0
-  #   restart: on-failure
-  #   user: "${PUID}:${PGID}"
-  #   environment:
-  #     - PUID
-  #     - PGID
-  #     - TZ
-  #     - GONIC_MUSIC_PATH
-  #     - GONIC_SCAN_AT_START_ENABLED
-  #     - GONIC_SCAN_WATCHER_ENABLED
-  #     - GONIC_SCAN_INTERVAL
-  #   volumes:
-  #     - gonic_data:/data
-  #     - gonic_cache:/cache
-  #     - gonic_playlists:/playlists
-  #     - media:/media:ro
-  #   networks:
-  #     - traefik_backbone
-  #     - mediaserver
-  #   labels:
-  #     - "traefik.enable=true"
-  #     - "traefik.http.routers.gonic.rule=Host(`music.stickpile.net`)"
-  #     - "traefik.http.routers.gonic.entrypoints=websecure"
-  #     - "traefik.http.routers.gonic.tls.certresolver=httpsResolve"
-  #     - "traefik.http.services.gonic.loadbalancer.server.port=80"
-  #     #- "traefik.http.routers.gonic.middlewares="
-  #     # No authentik middleware — Subsonic-API mobile/desktop clients can't do
-  #     # the browser SSO redirect flow (same reasoning as jellyfin/jellyseerr/komga).
+    image: sentriz/gonic:v0.22.0
+    restart: on-failure
+    user: "${PUID}:${PGID}"
+    environment:
+      - PUID
+      - PGID
+      - TZ
+      - GONIC_MUSIC_PATH
+      - GONIC_SCAN_AT_START_ENABLED
+      - GONIC_SCAN_WATCHER_ENABLED
+      - GONIC_SCAN_INTERVAL
+    volumes:
+      - gonic_data:/data
+      - gonic_cache:/cache
+      - gonic_playlists:/playlists
+      - media:/media:ro
+    networks:
+      - traefik_backbone
+      - mediaserver
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.gonic.rule=Host(`music.stickpile.net`)"
+      - "traefik.http.routers.gonic.entrypoints=websecure"
+      - "traefik.http.routers.gonic.tls.certresolver=httpsResolve"
+      - "traefik.http.services.gonic.loadbalancer.server.port=80"
+      #- "traefik.http.routers.gonic.middlewares="
+      # No authentik middleware — Subsonic-API mobile/desktop clients can't do
+      # the browser SSO redirect flow (same reasoning as jellyfin/jellyseerr/komga).
 
   jellyfin:
     image: lscr.io/linuxserver/jellyfin:version-12.4ubu2604
