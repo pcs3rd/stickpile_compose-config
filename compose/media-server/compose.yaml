@@ -660,6 +660,7 @@ services:
     volumes:
       - qbt_data:/config
       - downloads:/downloads
+      - media:/storage
 
 
 
