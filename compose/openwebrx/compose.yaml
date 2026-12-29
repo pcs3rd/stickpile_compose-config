@@ -1,5 +1,4 @@
 services:
-services:
   owrx:
     image: ${OWRX_IMAGE:-slechev/openwebrxplus:latest}
     container_name: owrxp
