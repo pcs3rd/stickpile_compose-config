@@ -22,12 +22,44 @@ services:
       - "c 189:* rwm"
     volumes:
       - /dev/bus/usb:/dev/bus/usb
-      - ./etc:/etc/openwebrx
-      - ./var:/var/lib/openwebrx
+      # Named volumes, not ./etc and ./var: doco-cd unpacks every commit into a
+      # new folder and deletes the old one, which would wipe the settings.
+      - openwebrx_etc:/etc/openwebrx
+      - openwebrx_var:/var/lib/openwebrx
       - ./plugins:/usr/lib/python3/dist-packages/htdocs/plugins
     # Keep temporary decoder files in memory, including on SD-card installations.
     tmpfs:
       - /tmp:mode=1777
+
+  # Hamlib bridge for the rig_sync plugin. Sets frequency and mode only, no PTT.
+  rig-bridge:
+    build: ./rig-bridge
+    image: stickpile/rig-bridge:local
+    pull_policy: build
+    container_name: rig-bridge
+    restart: unless-stopped
+    ports:
+      - "8075:8075"
+    environment:
+      OWRX_HTTP_PORT: ${OWRX_HTTP_PORT:-8073}
+      # Remote rigctld as IP:port, when the radio is on another computer.
+      # Empty = the radio is plugged into this one, and RIG_* below apply.
+      RIGCTLD: ${RIGCTLD:-}
+      RIG_MODEL: ${RIG_MODEL:-2057} # QRP Labs QMX/QMX+
+      RIG_DEVICE: ${RIG_DEVICE:-/host-dev/serial/by-id/*QMX*}
+      RIG_BAUD: ${RIG_BAUD:-38400}
+      # Who may connect, space-separated. Default: any tailnet device. To allow
+      # only the Mac, use its Tailscale address, e.g. 100.x.y.z/32.
+      RIG_ALLOW_CLIENTS: ${RIG_ALLOW_CLIENTS:-100.64.0.0/10}
+      # Names the page is opened with. IP addresses work without being listed.
+      RIG_ALLOW_ORIGINS: ${RIG_ALLOW_ORIGINS:-http://borg-drone-d5a1.tail7ccfd.ts.net:8073 http://borg-drone-d5a1:8073}
+    # Whole /dev, so the container starts with the radio off and survives replugs.
+    # The cgroup rules still limit it to USB serial ports.
+    volumes:
+      - /dev:/host-dev:ro
+    device_cgroup_rules:
+      - "c 166:* rw" # ttyACM
+      - "c 188:* rw" # ttyUSB
 
   autoheal:
     image: willfarrell/autoheal:latest
@@ -36,3 +68,11 @@ services:
       AUTOHEAL_CONTAINER_LABEL: autoheal
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  # external: the deploy stops, leaving the old container running, if these have
+  # not been created and filled yet.
+  openwebrx_etc:
+    external: true
+  openwebrx_var:
+    external: true
