@@ -4,15 +4,13 @@
 # switched off and on. The container stays up while the radio is missing.
 set -u
 
-RIG_MODEL="${RIG_MODEL:-2057}"
+RIG_MODEL="${RIG_MODEL:-1}"
 RIG_DEVICE="${RIG_DEVICE:-/host-dev/serial/by-id/*QMX*}"   # may be a glob, first match wins
 RIG_BAUD="${RIG_BAUD:-38400}"
 RIGCTLD="${RIGCTLD:-}"
+[ "$RIG_MODEL" = 1 ] && RIG_DEVICE=/dev/null   # Hamlib's dummy radio has no port
 
-set -- --use-rigctld "${RIGCTLD:-127.0.0.1:4532}" --bind 0.0.0.0 --http-port 8075 \
-       --page-port "${OWRX_HTTP_PORT:-8073}"
-for c in ${RIG_ALLOW_CLIENTS:-}; do set -- "$@" --allow-client "$c"; done
-for o in ${RIG_ALLOW_ORIGINS:-}; do set -- "$@" --allow-origin "$o"; done
+set -- --use-rigctld "${RIGCTLD:-127.0.0.1:4532}" --bind 0.0.0.0 --http-port 8075
 [ -n "$RIGCTLD" ] && exec python3 -u -I /opt/rig-bridge/rig_bridge.py "$@"
 python3 -u -I /opt/rig-bridge/rig_bridge.py "$@" &
 bridge=$!

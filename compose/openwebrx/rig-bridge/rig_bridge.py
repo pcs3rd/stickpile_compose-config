@@ -24,13 +24,13 @@ Find your radio's model number with:  rigctl -l | grep -i <name>
 Copyright (c) 2026 VE6DHE - License: MIT
 
 Modified for this stack (upstream commit ee6b6bd) so the bridge can run in a
-container next to OpenWebRX+ instead of on the browser's computer:
-  --bind          listen address (upstream: always 127.0.0.1)
-  --allow-client  only these networks may connect
-  --page-port     also allow pages opened by LAN/tailnet IP on this port, when the
-                  page and the bridge are on the same address
+container behind a reverse proxy, on the page's own address, instead of on the
+browser's computer:
+  --bind  listen address (upstream: always 127.0.0.1)
+  Requests that other websites trigger without an Origin header (image links,
+  plain links) are refused, using the browser's Sec-Fetch-Site header.
 """
-import argparse, atexit, ipaddress, json, socket, subprocess, sys, threading, time
+import argparse, atexit, json, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -50,11 +50,7 @@ ap.add_argument("--allow-origin", action="append", default=[], metavar="URL",
 ap.add_argument("--min-freq", type=int, default=30_000, help="lowest frequency the page may set (Hz)")
 ap.add_argument("--max-freq", type=int, default=60_000_000, help="highest frequency the page may set (Hz)")
 ap.add_argument("--bind", default="127.0.0.1", help="listen address, default 127.0.0.1")
-ap.add_argument("--allow-client", action="append", default=[], metavar="CIDR",
-                help="network allowed to connect (repeatable); default: this computer only")
-ap.add_argument("--page-port", type=int, help="OpenWebRX+ port for same-address pages, e.g. 8073")
 args = ap.parse_args()
-CLIENTS = [ipaddress.ip_network(c) for c in ["127.0.0.0/8"] + args.allow_client]
 
 if args.model and not args.device:
     ap.error("--model needs --device")
@@ -116,28 +112,14 @@ def ok(lines):
     return any(l.strip() == "RPRT 0" for l in lines)
 
 
-def same_address_page(origin, host):
-    """True for http://<LAN or tailnet IP>:<page-port> calling the bridge on that same IP.
-    Host names never match here, which keeps DNS rebinding out: list them in --allow-origin."""
-    try:
-        o, h = urlparse(origin), urlparse("//" + (host or ""))
-        return (args.page_port is not None and o.scheme == "http" and o.port == args.page_port
-                and o.hostname == h.hostname and not ipaddress.ip_address(o.hostname).is_global)
-    except ValueError:
-        return False
-
-
 class Handler(BaseHTTPRequestHandler):
-    def _client_ok(self):
-        a = ipaddress.ip_address(self.client_address[0])
-        return any(a in n for n in CLIENTS)
-
     def _origin_ok(self):
         o = self.headers.get("Origin")
-        # No Origin header = not a web page (e.g. curl on this computer): allowed.
-        # A web page may only use the bridge if its exact address was allowed.
-        return (o is None or o.rstrip("/") in ALLOWED
-                or same_address_page(o, self.headers.get("Host")))
+        if o is not None:
+            return o.rstrip("/") in ALLOWED  # a page on another address
+        # No Origin header: the page's own address, or not a browser. Other sites
+        # can also cause this with an image or a link, which the browser marks.
+        return self.headers.get("Sec-Fetch-Site") not in ("cross-site", "same-site")
 
     def _send(self, code, obj):
         body = json.dumps(obj).encode()
@@ -157,8 +139,6 @@ class Handler(BaseHTTPRequestHandler):
         self._send(204 if self._origin_ok() else 403, {})
 
     def do_GET(self):
-        if not self._client_ok():
-            return self._send(403, {"ok": False, "error": "client not allowed"})
         if not self._origin_ok():
             return self._send(403, {"ok": False, "error": "origin not allowed"})
         u = urlparse(self.path)

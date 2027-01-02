@@ -5,10 +5,16 @@ services:
     restart: unless-stopped
     labels:
       autoheal: "true"
-    ports:
-      - "${OWRX_HTTP_PORT:-8073}:8073"
-      # For rtl_tcp forwarding, also enable FORWARD_LOCALPORT_1234 below.
-      # - "5678:5678"
+      openwebrx.proxy: "true"
+      traefik.enable: "true"
+      traefik.http.routers.owrx.rule: Host(`${TS_HOSTNAME:-websdr}.${TS_DOMAIN:-tail7ccfd.ts.net}`)
+      traefik.http.routers.owrx.entrypoints: websecure
+      traefik.http.routers.owrx.tls.certresolver: tailscale
+      traefik.http.services.owrx.loadbalancer.server.port: "8073"
+    # No host ports: the page is only reachable through Traefik on the tailnet.
+    # For rtl_tcp forwarding, also enable FORWARD_LOCALPORT_1234 below.
+    # ports:
+    #   - "5678:5678"
     environment:
       TZ: ${TZ:-Europe/Sofia}
       OPENWEBRX_ADMIN_USER: ${OPENWEBRX_ADMIN_USER:-admin}
@@ -44,21 +50,26 @@ services:
     pull_policy: build
     container_name: rig-bridge
     restart: unless-stopped
-    ports:
-      - "8075:8075"
+    # Served as /rig on the page's own address, so no allowed origins are needed.
+    labels:
+      openwebrx.proxy: "true"
+      traefik.enable: "true"
+      traefik.http.routers.rig.rule: Host(`${TS_HOSTNAME:-websdr}.${TS_DOMAIN:-tail7ccfd.ts.net}`) && PathPrefix(`/rig/`)
+      traefik.http.routers.rig.entrypoints: websecure
+      traefik.http.routers.rig.tls.certresolver: tailscale
+      traefik.http.routers.rig.middlewares: rig-clients,rig-strip
+      traefik.http.services.rig.loadbalancer.server.port: "8075"
+      traefik.http.middlewares.rig-strip.stripprefix.prefixes: /rig
+      # Who may tune the radio, comma-separated. Default: any tailnet device.
+      # To allow only the Mac, use its Tailscale address, e.g. 100.x.y.z/32.
+      traefik.http.middlewares.rig-clients.ipallowlist.sourcerange: ${RIG_ALLOW_CLIENTS:-100.64.0.0/10,fd7a:115c:a1e0::/48}
     environment:
-      OWRX_HTTP_PORT: ${OWRX_HTTP_PORT:-8073}
       # Remote rigctld as IP:port, when the radio is on another computer.
-      # Empty = the radio is plugged into this one, and RIG_* below apply.
+      # Empty = use RIG_MODEL on this computer.
       RIGCTLD: ${RIGCTLD:-}
-      RIG_MODEL: ${RIG_MODEL:-2057} # QRP Labs QMX/QMX+
+      RIG_MODEL: ${RIG_MODEL:-1} # 1 = Hamlib dummy radio, 2057 = QRP Labs QMX/QMX+
       RIG_DEVICE: ${RIG_DEVICE:-/host-dev/serial/by-id/*QMX*}
       RIG_BAUD: ${RIG_BAUD:-38400}
-      # Who may connect, space-separated. Default: any tailnet device. To allow
-      # only the Mac, use its Tailscale address, e.g. 100.x.y.z/32.
-      RIG_ALLOW_CLIENTS: ${RIG_ALLOW_CLIENTS:-100.64.0.0/10}
-      # Names the page is opened with. IP addresses work without being listed.
-      RIG_ALLOW_ORIGINS: ${RIG_ALLOW_ORIGINS:-http://borg-drone-d5a1.tail7ccfd.ts.net:8073 http://borg-drone-d5a1:8073}
     # Whole /dev, so the container starts with the radio off and survives replugs.
     # The cgroup rules still limit it to USB serial ports.
     volumes:
@@ -66,6 +77,77 @@ services:
     device_cgroup_rules:
       - "c 166:* rw" # ttyACM
       - "c 188:* rw" # ttyUSB
+
+  # Joins the tailnet as its own device, named TS_HOSTNAME.
+  tailscale:
+    image: tailscale/tailscale:${TAILSCALE_VERSION:-v1.102.4}
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?Set TS_AUTHKEY in secrets.enc.env}
+      TS_AUTH_ONCE: "true" # the key is only used for the first login
+      TS_HOSTNAME: ${TS_HOSTNAME:-websdr}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SOCKET: /var/run/tailscale/tailscaled.sock # Traefik gets its certificate here
+      TS_USERSPACE: "false" # kernel mode, so Traefik sees each device's real address
+      TS_ACCEPT_DNS: "false"
+      TS_EXTRA_ARGS: ${TS_EXTRA_ARGS:-}
+    volumes:
+      - openwebrx_tailscale:/var/lib/tailscale
+      - tailscale_run:/var/run/tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    # Healthy once logged in. Traefik waits for it, so its certificate request works.
+    healthcheck:
+      test: ["CMD", "tailscale", "--socket=/var/run/tailscale/tailscaled.sock", "ip", "-4"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+
+  # Only for this stack: it ignores containers without the openwebrx.proxy label.
+  # Shares the tailscale container's network, so it listens on the tailnet only.
+  traefik:
+    image: traefik:v3.7.15
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on:
+      tailscale:
+        condition: service_healthy
+        restart: true
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.constraints=Label(`openwebrx.proxy`,`true`)
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.tailscale.tailscale=true
+      - --ping=true
+      - --log.level=INFO
+    labels:
+      autoheal: "true"
+      openwebrx.proxy: "true"
+      traefik.enable: "true"
+      # http:// and the short name go to the full https:// name, which the certificate is for.
+      traefik.http.routers.to-https.rule: PathPrefix(`/`)
+      traefik.http.routers.to-https.entrypoints: web
+      traefik.http.routers.to-https.middlewares: to-https
+      traefik.http.routers.to-https.service: noop@internal
+      traefik.http.middlewares.to-https.redirectregex.regex: ^https?://[^/]+/(.*)
+      traefik.http.middlewares.to-https.redirectregex.replacement: https://${TS_HOSTNAME:-websdr}.${TS_DOMAIN:-tail7ccfd.ts.net}/$${1}
+      traefik.http.services.unused.loadbalancer.server.port: "80"
+    # If tailscale restarts alone, Traefik is left on a dead network: this spots
+    # it and autoheal restarts Traefik.
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q tailscale0 /proc/net/dev && traefik healthcheck --ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - tailscale_run:/var/run/tailscale
 
   autoheal:
     image: willfarrell/autoheal:latest
@@ -79,3 +161,7 @@ volumes:
   # Fixed name, so it survives renaming the project.
   openwebrx_var:
     name: openwebrx_var
+  # The tailnet login. Deleting it means logging in again with a new key.
+  openwebrx_tailscale:
+    name: openwebrx_tailscale
+  tailscale_run:

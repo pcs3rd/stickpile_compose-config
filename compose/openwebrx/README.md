@@ -3,6 +3,20 @@
 `rig-bridge` (built at deploy time) connects the [rig_sync](https://github.com/VE6DHE/openwebrx-plugins/tree/main/receiver/rig_sync)
 plugin to Hamlib, so the page can follow the radio, or tune it in Two-way mode. It has no PTT command.
 
+## Access
+
+Traefik and a Tailscale sidecar serve the page at `https://websdr.tail7ccfd.ts.net`. No ports are opened on the host.
+
+1. In the Tailscale admin console, under DNS, turn on MagicDNS and HTTPS Certificates.
+2. Create an auth key and add it to `secrets.enc.env` as `TS_AUTHKEY`. A tagged key stops the login expiring.
+
+| Variable | Default | Use |
+|---|---|---|
+| `TS_AUTHKEY` | required | Auth key for the first login |
+| `TS_HOSTNAME` | `websdr` | Device name. Must be unused, or Tailscale adds `-1` and the address won't match |
+| `TS_DOMAIN` | `tail7ccfd.ts.net` | Tailnet name |
+| `RIG_ALLOW_CLIENTS` | whole tailnet | Who may tune the radio, comma-separated |
+
 ## Storage
 
 Everything set in the web page is saved in the `openwebrx_var` volume, which is created on the first deploy.
@@ -13,11 +27,9 @@ commit it and mount that one file read-only.
 
 | Variable | Default | Use |
 |---|---|---|
-| `RIGCTLD` | empty | Remote rigctld as `IP:4532`. Empty = radio plugged into this node |
-| `RIG_MODEL` | `2057` | Hamlib model (QMX/QMX+), local radio only |
+| `RIGCTLD` | empty | Remote rigctld as `IP:4532`. Empty = use `RIG_MODEL` on this node |
+| `RIG_MODEL` | `1` | Hamlib model on this node. `1` = dummy radio, `2057` = QMX/QMX+ |
 | `RIG_DEVICE` | `/host-dev/serial/by-id/*QMX*` | Serial port, local radio only |
-| `RIG_ALLOW_CLIENTS` | `100.64.0.0/10` | Networks that may use the bridge |
-| `RIG_ALLOW_ORIGINS` | the node's tailnet names | Page addresses, when opened by name |
 
 For a remote radio, run this on its computer, listening only on its Tailscale address:
 
