@@ -67,6 +67,8 @@ services:
       # Remote rigctld as IP:port, when the radio is on another computer.
       # Empty = use RIG_MODEL on this computer.
       RIGCTLD: ${RIGCTLD:-}
+      # Highest frequency the page may set, in Hz (upstream stops at 60 MHz).
+      RIG_MAX_FREQ: ${RIG_MAX_FREQ:-1300000000}
       RIG_MODEL: ${RIG_MODEL:-1} # 1 = Hamlib dummy radio, 2057 = QRP Labs QMX/QMX+
       RIG_DEVICE: ${RIG_DEVICE:-/host-dev/serial/by-id/*QMX*}
       RIG_BAUD: ${RIG_BAUD:-38400}

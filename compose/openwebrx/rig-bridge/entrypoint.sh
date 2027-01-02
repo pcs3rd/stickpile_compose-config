@@ -10,7 +10,8 @@ RIG_BAUD="${RIG_BAUD:-38400}"
 RIGCTLD="${RIGCTLD:-}"
 [ "$RIG_MODEL" = 1 ] && RIG_DEVICE=/dev/null   # Hamlib's dummy radio has no port
 
-set -- --use-rigctld "${RIGCTLD:-127.0.0.1:4532}" --bind 0.0.0.0 --http-port 8075
+set -- --use-rigctld "${RIGCTLD:-127.0.0.1:4532}" --bind 0.0.0.0 --http-port 8075 \
+       --max-freq "${RIG_MAX_FREQ:-1300000000}"
 [ -n "$RIGCTLD" ] && exec python3 -u -I /opt/rig-bridge/rig_bridge.py "$@"
 python3 -u -I /opt/rig-bridge/rig_bridge.py "$@" &
 bridge=$!

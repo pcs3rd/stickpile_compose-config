@@ -30,6 +30,7 @@ commit it and mount that one file read-only.
 | Variable | Default | Use |
 |---|---|---|
 | `RIGCTLD` | empty | Remote rigctld as `IP:4532`. Empty = use `RIG_MODEL` on this node |
+| `RIG_MAX_FREQ` | `1300000000` | Highest frequency the page may set, in Hz |
 | `RIG_MODEL` | `1` | Hamlib model on this node. `1` = dummy radio, `2057` = QMX/QMX+ |
 | `RIG_DEVICE` | `/host-dev/serial/by-id/*QMX*` | Serial port, local radio only |
 
