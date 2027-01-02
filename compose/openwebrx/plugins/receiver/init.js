@@ -13,5 +13,6 @@
 	} catch (e) {
 		return;
 	}
-	Plugins.load('rig_sync');
+	await Plugins.load('rig_sync');
+	Plugins.load('rig_mute'); // adds its checkbox to rig_sync's panel
 })();

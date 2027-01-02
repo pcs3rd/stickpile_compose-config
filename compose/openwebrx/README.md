@@ -41,4 +41,5 @@ rigctld -m 2057 -r /dev/ttyACM0 -T <its 100.x address> -t 4532
 ```
 
 `rig-bridge/rig_bridge.py` is a modified copy of upstream; its header lists the changes.
+`plugins/receiver/rig_mute` is our own: it mutes the page while the radio transmits.
 `plugins/receiver/rig_sync` is unmodified (upstream commit ee6b6bd).

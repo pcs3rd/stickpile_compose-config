@@ -39,6 +39,7 @@ services:
       # Only our plugins, so the ones bundled in the image stay available.
       - ./plugins/receiver/init.js:/usr/lib/python3/dist-packages/htdocs/plugins/receiver/init.js:ro
       - ./plugins/receiver/rig_sync:/usr/lib/python3/dist-packages/htdocs/plugins/receiver/rig_sync:ro
+      - ./plugins/receiver/rig_mute:/usr/lib/python3/dist-packages/htdocs/plugins/receiver/rig_mute:ro
     # Keep temporary decoder files in memory, including on SD-card installations.
     tmpfs:
       - /tmp:mode=1777

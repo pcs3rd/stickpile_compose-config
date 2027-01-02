@@ -27,6 +27,7 @@ Modified for this stack (upstream commit ee6b6bd) so the bridge can run in a
 container behind a reverse proxy, on the page's own address, instead of on the
 browser's computer:
   --bind  listen address (upstream: always 127.0.0.1)
+  GET /ptt  -> {"ok":true,"ptt":false}, read only, for the rig_mute plugin
   Requests that other websites trigger without an Origin header (image links,
   plain links) are refused, using the browser's Sec-Fetch-Site header.
 """
@@ -150,6 +151,11 @@ class Handler(BaseHTTPRequestHandler):
                 if f is None or m is None:
                     return self._send(503, {"ok": False, "error": "radio not responding"})
                 return self._send(200, {"ok": True, "freq": int(float(f)), "mode": m})
+            if u.path == "/ptt":
+                p = value(rig("t"), "PTT")
+                if p is None:
+                    return self._send(503, {"ok": False, "error": "radio does not report PTT"})
+                return self._send(200, {"ok": True, "ptt": p != "0"})
             if u.path == "/set":
                 res = {"ok": True}
                 if "mode" in q:
