@@ -8,11 +8,13 @@ plugin to Hamlib, so the page can follow the radio, or tune it in Two-way mode. 
 Traefik and a Tailscale sidecar serve the page at `https://websdr.tail7ccfd.ts.net`. No ports are opened on the host.
 
 1. In the Tailscale admin console, under DNS, turn on MagicDNS and HTTPS Certificates.
-2. Create an auth key and add it to `secrets.enc.env` as `TS_AUTHKEY`. A tagged key stops the login expiring.
+2. Log the stack in once, either way:
+    - Add an auth key to `secrets.enc.env` as `TS_AUTHKEY` before deploying. A tagged key stops the login expiring.
+    - Or deploy without one, and open the sign-in link from `docker logs` of the `tailscale` container.
 
 | Variable | Default | Use |
 |---|---|---|
-| `TS_AUTHKEY` | required | Auth key for the first login |
+| `TS_AUTHKEY` | empty | Auth key for the first login. Empty = sign in with the link in the logs |
 | `TS_HOSTNAME` | `websdr` | Device name. Must be unused, or Tailscale adds `-1` and the address won't match |
 | `TS_DOMAIN` | `tail7ccfd.ts.net` | Tailnet name |
 | `RIG_ALLOW_CLIENTS` | whole tailnet | Who may tune the radio, comma-separated |

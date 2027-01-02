@@ -82,9 +82,23 @@ services:
   tailscale:
     image: tailscale/tailscale:${TAILSCALE_VERSION:-v1.102.4}
     restart: unless-stopped
+    # Without a key, sign in here first: the image's own startup gives up after a
+    # minute, and each new try has a new link. Returns at once if already signed in.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ -z "$$TS_AUTHKEY" ]; then
+          tailscaled --tun=userspace-networking --statedir="$$TS_STATE_DIR" --socket=/tmp/login.sock >/dev/null 2>&1 &
+          until tailscale --socket=/tmp/login.sock up --hostname="$$TS_HOSTNAME" --accept-dns=false $$TS_EXTRA_ARGS; do sleep 3; done
+          kill $$!; wait $$!
+        fi
+        exec containerboot
     environment:
-      TS_AUTHKEY: ${TS_AUTHKEY:?Set TS_AUTHKEY in secrets.enc.env}
-      TS_AUTH_ONCE: "true" # the key is only used for the first login
+      # Only for the first login. Without it, open the sign-in link in this
+      # container's logs.
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_AUTH_ONCE: "true"
       TS_HOSTNAME: ${TS_HOSTNAME:-websdr}
       TS_STATE_DIR: /var/lib/tailscale
       TS_SOCKET: /var/run/tailscale/tailscaled.sock # Traefik gets its certificate here
@@ -98,13 +112,6 @@ services:
       - /dev/net/tun:/dev/net/tun
     cap_add:
       - NET_ADMIN
-    # Healthy once logged in. Traefik waits for it, so its certificate request works.
-    healthcheck:
-      test: ["CMD", "tailscale", "--socket=/var/run/tailscale/tailscaled.sock", "ip", "-4"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 60s
 
   # Only for this stack: it ignores containers without the openwebrx.proxy label.
   # Shares the tailscale container's network, so it listens on the tailnet only.
@@ -114,8 +121,18 @@ services:
     network_mode: service:tailscale
     depends_on:
       tailscale:
-        condition: service_healthy
+        condition: service_started
         restart: true
+    # Wait for the login, so the certificate request works.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        until ip -4 addr show tailscale0 2>/dev/null | grep -q inet; do
+          [ -n "$$told" ] || echo "waiting for the Tailscale login"; told=1; sleep 2
+        done
+        exec traefik "$$@"
+      - traefik
     command:
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
@@ -138,9 +155,14 @@ services:
       traefik.http.middlewares.to-https.redirectregex.replacement: https://${TS_HOSTNAME:-websdr}.${TS_DOMAIN:-tail7ccfd.ts.net}/$${1}
       traefik.http.services.unused.loadbalancer.server.port: "80"
     # If tailscale restarts alone, Traefik is left on a dead network: this spots
-    # it and autoheal restarts Traefik.
+    # it and autoheal restarts Traefik. Waiting for the login counts as healthy.
     healthcheck:
-      test: ["CMD-SHELL", "grep -q tailscale0 /proc/net/dev && traefik healthcheck --ping"]
+      test:
+        - CMD-SHELL
+        - >-
+          ip link show eth0 >/dev/null 2>&1 || exit 1;
+          ip -4 addr show tailscale0 2>/dev/null | grep -q inet || exit 0;
+          traefik healthcheck --ping
       interval: 30s
       timeout: 5s
       retries: 3
