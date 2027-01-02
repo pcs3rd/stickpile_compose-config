@@ -19,7 +19,7 @@ docker start owrxp
 On a new node, only the first line is needed. Without the volume the deploy stops with
 "external volume not found" and leaves any running container alone.
 
-`/etc/openwebrx` comes from the image. To change a file there, commit it and mount that one file.
+`/etc/openwebrx` is filled from the image at every start and is not saved. To change a file there, commit it and mount that one file.
 
 ## Radio
 

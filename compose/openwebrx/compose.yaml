@@ -24,9 +24,12 @@ services:
       - /dev/bus/usb:/dev/bus/usb
       # Everything set in the web page. A named volume, not ./var: doco-cd unpacks
       # every commit into a new folder and deletes the old one.
-      # /etc/openwebrx comes from the image. To change a file there, commit it and
-      # mount that one file read-only.
       - openwebrx_var:/var/lib/openwebrx
+      # In memory, filled from the image at every start. The image declares this
+      # path as a volume, so without this Compose would keep the old ./etc mount.
+      # To change a file here, commit it and mount that one file read-only.
+      - type: tmpfs
+        target: /etc/openwebrx
       # Only our plugins, so the ones bundled in the image stay available.
       - ./plugins/receiver/init.js:/usr/lib/python3/dist-packages/htdocs/plugins/receiver/init.js:ro
       - ./plugins/receiver/rig_sync:/usr/lib/python3/dist-packages/htdocs/plugins/receiver/rig_sync:ro
