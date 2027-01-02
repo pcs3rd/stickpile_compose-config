@@ -5,20 +5,21 @@ plugin to Hamlib, so the page can follow the radio, or tune it in Two-way mode. 
 
 ## Before the first deploy
 
-Settings live in two external volumes. On a node already running the old `./etc` and `./var` layout,
-copy the settings across first. OpenWebRX is briefly stopped while they copy:
+Settings live in one external volume. On a node already running the old `./etc` and `./var` layout,
+copy them across first. OpenWebRX is briefly stopped while they copy:
 
 ```sh
-docker volume create openwebrx_etc && docker volume create openwebrx_var
+docker volume create openwebrx_var
 docker stop owrxp
-docker run --rm --entrypoint sh --volumes-from owrxp:ro \
-  -v openwebrx_etc:/new/etc -v openwebrx_var:/new/var slechev/openwebrxplus:latest \
-  -c 'cp -a /etc/openwebrx/. /new/etc/ && cp -a /var/lib/openwebrx/. /new/var/ && ls -l /new/var'
+docker run --rm --entrypoint sh --volumes-from owrxp:ro -v openwebrx_var:/new slechev/openwebrxplus:latest \
+  -c 'cp -a /var/lib/openwebrx/. /new/ && ls -l /new'
 docker start owrxp
 ```
 
-On a new node, only the first line is needed. Without the volumes the deploy stops with
+On a new node, only the first line is needed. Without the volume the deploy stops with
 "external volume not found" and leaves any running container alone.
+
+`/etc/openwebrx` comes from the image. To change a file there, commit it and mount that one file.
 
 ## Radio
 

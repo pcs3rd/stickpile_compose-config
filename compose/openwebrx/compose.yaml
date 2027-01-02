@@ -22,11 +22,14 @@ services:
       - "c 189:* rwm"
     volumes:
       - /dev/bus/usb:/dev/bus/usb
-      # Named volumes, not ./etc and ./var: doco-cd unpacks every commit into a
-      # new folder and deletes the old one, which would wipe the settings.
-      - openwebrx_etc:/etc/openwebrx
+      # Everything set in the web page. A named volume, not ./var: doco-cd unpacks
+      # every commit into a new folder and deletes the old one.
+      # /etc/openwebrx comes from the image. To change a file there, commit it and
+      # mount that one file read-only.
       - openwebrx_var:/var/lib/openwebrx
-      - ./plugins:/usr/lib/python3/dist-packages/htdocs/plugins
+      # Only our plugins, so the ones bundled in the image stay available.
+      - ./plugins/receiver/init.js:/usr/lib/python3/dist-packages/htdocs/plugins/receiver/init.js:ro
+      - ./plugins/receiver/rig_sync:/usr/lib/python3/dist-packages/htdocs/plugins/receiver/rig_sync:ro
     # Keep temporary decoder files in memory, including on SD-card installations.
     tmpfs:
       - /tmp:mode=1777
@@ -70,9 +73,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
 
 volumes:
-  # external: the deploy stops, leaving the old container running, if these have
-  # not been created and filled yet.
-  openwebrx_etc:
-    external: true
+  # external: the deploy stops, leaving the old container running, if this has
+  # not been created yet.
   openwebrx_var:
     external: true
